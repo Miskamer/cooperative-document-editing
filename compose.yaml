@@ -11,7 +11,7 @@ services:
         condition: service_healthy
     volumes:
       - ./:/var/www/html
-      - ./uploads:/var/www/html/upload
+      - ./uploads:/var/www/html/uploads
     networks:
       - app-network
 
