@@ -1,11 +1,10 @@
 name: collab-editor
 
 services:
-
   web:
     build: .
-    expose:
-      - "9000"
+    ports:
+      - "8080:80"
     depends_on:
       db:
         condition: service_healthy
@@ -24,6 +23,7 @@ services:
       - "8081:8081"
     volumes:
       - ./:/var/www/html
+      - /var/www/html/vendor
     networks:
       - app-network
     depends_on:

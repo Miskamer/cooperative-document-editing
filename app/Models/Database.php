@@ -3,7 +3,7 @@
 namespace App\Models;
 
 class Database{
-    private static Database $instance = null;
+    private static ?Database $instance = null;
     private $conn;
     private function __construct() {
         $host = 'db';
@@ -11,7 +11,7 @@ class Database{
         $password = 'app_password';
         $database = 'appDB';
 
-        $this -> conn = new mysqli($host, $username, $password, $database);
+        $this -> conn = new \mysqli($host, $username, $password, $database);
 
         if ($this -> conn -> connect_error) {
             header('Content-Type: application/json; charset=utf-8');

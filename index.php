@@ -1,9 +1,9 @@
 <?php
-require __DIR__ '/vendor/autoload.php';
+require __DIR__ . '/vendor/autoload.php';
 
 session_start();
 
-$uri = parse_uri($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $uri = trim($uri, '/');
 
 $routes = [
@@ -12,10 +12,12 @@ $routes = [
     'login'  => ['controller' => 'AuthController',   'action' => 'login'],
     'logout' => ['controller' => 'AuthController',   'action' => 'logout'],
     'editor' => ['controller' => 'EditorController', 'action' => 'index'],
+    'upload' => ['controller' => 'FileController', 'action' => 'upload'],
+    'files' => ['controller' => 'FileController', 'action' => 'myFiles']
 ];
 
 if (array_key_exists($uri, $routes)) {
-    $route = $route[$uri];
+    $route = $routes[$uri];
     $controllerClass = 'App\\Controllers\\' . $route['controller'];
 
     if (class_exists($controllerClass)) {

@@ -1,5 +1,5 @@
 <?php
-namespace App;
+namespace App\WebSocket;;
 
 use Ratchet\MessageComponentInterface;
 use Ratchet\ConnectionInterface;
