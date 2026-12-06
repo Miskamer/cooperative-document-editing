@@ -12,6 +12,7 @@ $routes = [
     'login'  => ['controller' => 'AuthController',   'action' => 'login'],
     'logout' => ['controller' => 'AuthController',   'action' => 'logout'],
     'editor' => ['controller' => 'EditorController', 'action' => 'index'],
+    'editor/save'=> ['controller' => 'EditorController', 'action' => 'save'],
     'upload' => ['controller' => 'FileController', 'action' => 'upload'],
     'files' => ['controller' => 'FileController', 'action' => 'myFiles']
 ];

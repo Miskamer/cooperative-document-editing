@@ -1,45 +1,82 @@
 <?php
 namespace App\Controllers;
+
 use App\Models\Database;
-use PhpOffice\PhpWord\IOFactory;
+use App\Models\DocumentModel;
 
 class EditorController {
     public function index() {
+    if (!isset($_SESSION['user_id'])) {
+        header('Location: /login');
+        exit;
+    }
+    
+    $roomId = $_GET['room'] ?? 'default_room';
+    $content = '';
+    $fileName = '';
+    
+    if (strpos($roomId, 'doc_') === 0) {
+        $fileId = str_replace('doc_', '', $roomId);
+        $db = Database::getInstance();
+        
+        $stmt = $db->prepare("SELECT name FROM files WHERE file_id = ? AND user_id = ?");
+        $stmt->bind_param("ii", $fileId, $_SESSION['user_id']);
+        $stmt->execute();
+        $file = $stmt->get_result()->fetch_assoc();
+        
+        if ($file) {
+            $fileName = $file['name'];
+            $filePath = __DIR__ . '/../../uploads/' . $roomId . '.docx';
+            
+            if (file_exists($filePath)) {
+                $content = DocumentModel::readContent($filePath);
+                
+                if (empty(trim($content))) {
+                    $content = "// Файл существует, но текст не удалось извлечь.\n\nНачните печатать здесь...";
+                }
+            } else {
+                $content = "// ОШИБКА: Файл не найден на диске: {$filePath}";
+            }
+        } else {
+            $content = "// ОШИБКА: Файл не найден в базе данных (id={$fileId})";
+        }
+    }
+    
+    require_once __DIR__ . '/../Views/editor.php';
+}
+    
+    public function save() {
         if (!isset($_SESSION['user_id'])) {
-            header('Location: /login');
+            http_response_code(403);
+            echo json_encode(['error' => 'Не авторизован']);
             exit;
         }
         
-        $roomId = $_GET['room'] ?? 'default_room';
-        $content = '';
-        $fileName = '';
-
+        $input = json_decode(file_get_contents('php://input'), true);
+        $roomId = $input['room'] ?? '';
+        $content = $input['content'] ?? '';
+        
         if (strpos($roomId, 'doc_') === 0) {
             $fileId = str_replace('doc_', '', $roomId);
             $db = Database::getInstance();
-
-            $stmt = $db -> prepare("SELECT name FROM files WHERE file_id = ? AND user_id = ?");
-            $stmt -> bind_param("ii", $fileId, $_SESSION['user_id']);
-            $stmt -> execute();
-            $file = $stmt -> get_result() -> fetch_assoc();
-
-            if ($file) {
-                $fileName = $file['name'];
-                $filePath = __DIR__ . '/../../uploads/' . $roomId . 'docx';
-
+            
+            $stmt = $db->prepare("SELECT file_id FROM files WHERE file_id = ? AND user_id = ?");
+            $stmt->bind_param("ii", $fileId, $_SESSION['user_id']);
+            $stmt->execute();
+            
+            if ($stmt->get_result()->num_rows > 0) {
+                $filePath = __DIR__ . '/../../uploads/' . $roomId . '.docx';
+                
                 if (file_exists($filePath)) {
-                    $phpWord = IOFactory::load($filePath);
-                    foreach ($phpWord -> getSections() as $section) {
-                        foreach ($section -> getElements() as $element) {
-                            if (method_exists($element, 'getText')) {
-                                $content .= $element -> getText() . "\n";
-                            }
-                        }
+                    if (DocumentModel::saveContent($filePath, $content)) {
+                        echo json_encode(['success' => true, 'message' => 'Файл сохранен!']);
+                        exit;
                     }
                 }
             }
         }
         
-        require_once __DIR__ . '/../Views/editor.php';
+        http_response_code(400);
+        echo json_encode(['error' => 'Не удалось сохранить файл']);
     }
 }

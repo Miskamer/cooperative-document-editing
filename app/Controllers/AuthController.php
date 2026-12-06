@@ -23,7 +23,7 @@ class AuthController{
                     if ($stmt -> execute()) {
                         $_SESSION['user_id'] = $db -> insert_id;
                         $_SESSION['name'] = $name;
-                        header('Location/main');
+                        header('Location: /main');
                         exit;
                     } else {
                         $error = "Ошибка регистрации (возможно, email занят)";

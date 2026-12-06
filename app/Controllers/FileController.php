@@ -22,26 +22,27 @@ Class FileController {
                 $error = 'Файл слишком большой (макс 5мб)'; 
             }
             else {
-                $newName = uniqid('doc_') . 'docx';
-                $uploadPath = __DIR__ . '/../../uploads/' . $newName;
+                $db = Database::getInstance();
+                $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
 
-                if(move_uploaded_file($file['tmp_name'], $uploadPath)) {
-                    $db = Database::getInstance();
-                    $stmt = $db -> prepare("INSERT INTO files (user_id, name, format) VALUES (?, ?, ?)");
-                    $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
-                    $stmt -> bind_param("iss", $_SESSION['user_id'], $originalName, $extension);
-
-                    if ($stmt -> execute()) {
-                        $fileId = $db -> insert_id;
-                        header("Location: /editor?room=doc_{$fileId}");
-                        exit;
-                    } else {
-                        $error = 'Ошибка сохранения в БД';
-                        unlink($uploadPath);
-                    }
+            $stmt = $db->prepare("INSERT INTO files (user_id, name, format) VALUES (?, ?, ?)");
+            $stmt->bind_param("iss", $_SESSION['user_id'], $originalName, $extension);
+            
+            if ($stmt->execute()) {
+                $fileId = $db->insert_id;
+                $fileName = 'doc_' . $fileId . '.docx';
+                $uploadPath = __DIR__ . '/../../uploads/' . $fileName;
+                
+                if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
+                    header("Location: /editor?room=doc_{$fileId}");
+                    exit;
                 } else {
                     $error = 'Ошибка загрузки файла';
+                    $db->query("DELETE FROM files WHERE file_id = {$fileId}");
                 }
+            } else {
+                $error = 'Ошибка сохранения в БД';
+            }
             }
         }
 
