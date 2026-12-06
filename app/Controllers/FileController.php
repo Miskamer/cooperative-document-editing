@@ -34,6 +34,10 @@ Class FileController {
                 $uploadPath = __DIR__ . '/../../uploads/' . $fileName;
                 
                 if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
+                    $stmtAccess = $db->prepare("INSERT INTO file_access (file_id, user_id) VALUES (?, ?)");
+                    $stmtAccess->bind_param("ii", $fileId, $_SESSION['user_id']);
+                    $stmtAccess->execute();
+                
                     header("Location: /editor?room=doc_{$fileId}");
                     exit;
                 } else {
@@ -56,7 +60,15 @@ Class FileController {
         }
 
         $db = Database::getInstance();
-        $stmt = $db -> prepare("SELECT file_id, name, format FROM files WHERE user_id = ? ORDER BY file_id DESC");
+        $stmt = $db->prepare(
+            "SELECT f.file_id, f.name, f.format, f.user_id AS owner_id, u.name AS owner_name
+            FROM files f
+            JOIN file_access fa ON f.file_id = fa.file_id
+            JOIN users u ON f.user_id = u.user_id
+            WHERE fa.user_id = ?
+            ORDER BY f.file_id DESC"
+        );
+
         $stmt -> bind_param("i", $_SESSION['user_id']);
         $stmt -> execute();
         $files = $stmt -> get_result() -> fetch_all(\MYSQLI_ASSOC);

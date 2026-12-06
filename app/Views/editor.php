@@ -14,6 +14,7 @@
         
         <div style="text-align: center; margin: 20px 0;">
             <button onclick="saveDocument()">Сохранить в .docx</button>
+            <button onclick="copyLink()">Скопировать ссылку для совместного редактирования</button>
         </div>
         
         <h3>Лог событий WebSocket:</h3>
@@ -45,10 +46,16 @@
         ws.onmessage = function(event) {
             const data = JSON.parse(event.data);
             if (data.type === 'text') {
+                const cursorPos = editor.selectionStart;
+                
                 isRemoteUpdate = true;
                 editor.value = data.content;
+                if (cursorPos <= data.content.length) {
+                    editor.setSelectionRange(cursorPos, cursorPos);
+                }
+                
                 log('Получено обновление от другого пользователя');
-                setTimeout(() => { isRemoteUpdate = false; }, 100);
+                setTimeout(() => { isRemoteUpdate = false; }, 50);
             }
         };
 
@@ -65,13 +72,8 @@
 
             fetch('/editor/save', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    room: roomId,
-                    content: editor.value
-                })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ room: roomId, content: editor.value })
             })
             .then(response => response.json())
             .then(data => {
@@ -92,6 +94,14 @@
                     btn.disabled = false;
                     if(btn.textContent === 'Сохранено!') btn.textContent = 'Сохранить в .docx';
                 }, 2000);
+            });
+        }
+
+        function copyLink() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                log('Ссылка скопирована! Отправьте её другим пользователям для совместного редактирования.');
+            }).catch(() => {
+                log('Не удалось скопировать ссылку');
             });
         }
 

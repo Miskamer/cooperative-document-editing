@@ -6,7 +6,7 @@
 
 body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #be66ea 0%, #764ba2 100%);
     min-height: 100vh;
     padding: 20px;
     color: #333;
@@ -22,7 +22,7 @@ body {
 }
 
 h1 {
-    color: #667eea;
+    color: #be66ea;
     margin-bottom: 30px;
     font-size: 2.5em;
     text-align: center;
@@ -40,7 +40,7 @@ h3 {
 }
 
 button, .btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #be66ea 0%, #764ba2 100%);
     color: white;
     border: none;
     padding: 12px 24px;
@@ -55,7 +55,7 @@ button, .btn {
 
 button:hover, .btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 5px 15px rgba(159, 102, 234, 0.4);
 }
 
 button:disabled {
@@ -86,7 +86,7 @@ textarea {
 
 input:focus, textarea:focus {
     outline: none;
-    border-color: #667eea;
+    border-color: #be66ea;
 }
 
 textarea {
@@ -105,7 +105,7 @@ textarea {
 }
 
 .nav a {
-    color: #667eea;
+    color: #be66ea;
     text-decoration: none;
     padding: 10px 20px;
     border-radius: 8px;
@@ -114,7 +114,7 @@ textarea {
 }
 
 .nav a:hover {
-    background: #667eea;
+    background: #be66ea;
     color: white;
 }
 
@@ -128,7 +128,7 @@ textarea {
     padding: 15px 20px;
     margin: 10px 0;
     border-radius: 8px;
-    border-left: 4px solid #667eea;
+    border-left: 4px solid #be66ea;
     transition: all 0.3s ease;
 }
 
@@ -145,7 +145,7 @@ textarea {
 }
 
 .file-list a:hover {
-    color: #667eea;
+    color: #be66ea;
 }
 
 #log {

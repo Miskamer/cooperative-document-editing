@@ -31,7 +31,9 @@ class DocumentModel {
             $content = '';
             
             foreach ($phpWord->getSections() as $section) {
-                $content .= self::extractText($section) . "\n";
+                foreach ($section->getElements() as $element) {
+                    $content .= self::extractText($element) . "\n";
+                }
             }
             
             return $content;
@@ -45,7 +47,7 @@ class DocumentModel {
         try {
             $phpWord = new PhpWord();
             $section = $phpWord->addSection();
-            
+
             $lines = explode("\n", $content);
             foreach ($lines as $line) {
                 $section->addText($line);
