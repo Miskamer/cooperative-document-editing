@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS files (
     file_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     name varchar(50) NOT NULL,
-    format varchar(10) NOT NULL
+    format varchar(10) NOT NULL,
+    access_token VARCHAR(64) UNIQUE NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS sessions (

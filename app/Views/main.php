@@ -16,7 +16,6 @@
             <div class="nav">
                 <a href="/upload" class="btn">Загрузить документ</a>
                 <a href="/files" class="btn">Мои документы</a>
-                <a href="/editor?room=test1" class="btn">Быстрый редактор</a>
                 <a href="/logout" class="btn">Выйти</a>
             </div>
         <?php else: ?>

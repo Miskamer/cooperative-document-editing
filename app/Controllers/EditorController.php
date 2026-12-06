@@ -6,57 +6,49 @@ use App\Models\DocumentModel;
 
 class EditorController {
     public function index() {
-    if (!isset($_SESSION['user_id'])) {
-        header('Location: /login');
-        exit;
-    }
-    
-    $roomId = $_GET['room'] ?? 'default_room';
-    $content = '';
-    $fileName = '';
-    
-    if (strpos($roomId, 'doc_') === 0) {
-        $fileId = str_replace('doc_', '', $roomId);
-        $db = Database::getInstance();
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: /login');
+            exit;
+        }
         
-        $stmt = $db->prepare("SELECT name FROM files WHERE file_id = ?");
-        $stmt->bind_param("i", $fileId);
-        $stmt->execute();
-        $file = $stmt->get_result()->fetch_assoc();
+        $token = $_GET['token'] ?? '';
+        $roomId = '';
+        $content = '';
+        $fileName = '';
         
-        if ($file) {
-            $fileName = $file['name'];
-
-            $stmtAccess = $db->prepare("SELECT user_id FROM file_access WHERE file_id = ? AND user_id = ?");
-            $stmtAccess->bind_param("ii", $fileId, $_SESSION['user_id']);
-            $stmtAccess->execute();
-                
-            if ($stmtAccess->get_result()->num_rows === 0) {
-                $stmtAdd = $db->prepare("INSERT INTO file_access (file_id, user_id) VALUES (?, ?)");
-                $stmtAdd->bind_param("ii", $fileId, $_SESSION['user_id']);
-                $stmtAdd->execute();
-            }
-
-            $filePath = __DIR__ . '/../../uploads/' . $roomId . '.docx';
+        if (!empty($token)) {
+            $db = Database::getInstance();
             
-            if (file_exists($filePath)) {
-                $content = DocumentModel::readContent($filePath);
-                
-                if (empty(trim($content))) {
-                    $content = "// Файл существует, но текст не удалось извлечь.\n\nНачните печатать здесь...";
+            $stmt = $db->prepare("SELECT file_id, name FROM files WHERE access_token = ?");
+            $stmt->bind_param("s", $token);
+            $stmt->execute();
+            $file = $stmt->get_result()->fetch_assoc();
+            
+            if ($file) {
+                $fileName = $file['name'];
+                $roomId = 'doc_' . $file['file_id'];
+                $filePath = __DIR__ . '/../../uploads/' . $roomId . '.docx';
+
+                if (file_exists($filePath)) {
+                    $content = DocumentModel::readContent($filePath);
+                    
+                    if (empty(trim($content))) {
+                        $content = "Начните печатать здесь...";
+                    }
+                } else {
+                    $content = "Файл не найден на диске";
                 }
             } else {
-                $content = "// ОШИБКА: Файл не найден на диске: {$filePath}";
+                $content = "Файл не найден или ссылка недействительна";
             }
         } else {
-            $content = "// ОШИБКА: Файл не найден в базе данных (id={$fileId})";
+            $content = "Не указан токен доступа";
         }
+        
+        require_once __DIR__ . '/../Views/editor.php';
     }
     
-    require_once __DIR__ . '/../Views/editor.php';
-}
-    
-    public function save() {
+   public function save() {
         if (!isset($_SESSION['user_id'])) {
             http_response_code(403);
             echo json_encode(['error' => 'Не авторизован']);
@@ -64,18 +56,19 @@ class EditorController {
         }
         
         $input = json_decode(file_get_contents('php://input'), true);
-        $roomId = $input['room'] ?? '';
+        $token = $input['token'] ?? '';
         $content = $input['content'] ?? '';
         
-        if (strpos($roomId, 'doc_') === 0) {
-            $fileId = str_replace('doc_', '', $roomId);
+        if (!empty($token)) {
             $db = Database::getInstance();
             
-            $stmt = $db->prepare("SELECT file_id FROM file_access WHERE file_id = ? AND user_id = ?");
-            $stmt->bind_param("ii", $fileId, $_SESSION['user_id']);
+            $stmt = $db->prepare("SELECT file_id FROM files WHERE access_token = ?");
+            $stmt->bind_param("s", $token);
             $stmt->execute();
+            $file = $stmt->get_result()->fetch_assoc();
             
-            if ($stmt->get_result()->num_rows > 0) {
+            if ($file) {
+                $roomId = 'doc_' . $file['file_id'];
                 $filePath = __DIR__ . '/../../uploads/' . $roomId . '.docx';
                 
                 if (file_exists($filePath)) {

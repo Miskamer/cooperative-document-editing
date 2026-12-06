@@ -25,28 +25,31 @@ Class FileController {
                 $db = Database::getInstance();
                 $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
 
-            $stmt = $db->prepare("INSERT INTO files (user_id, name, format) VALUES (?, ?, ?)");
-            $stmt->bind_param("iss", $_SESSION['user_id'], $originalName, $extension);
-            
-            if ($stmt->execute()) {
-                $fileId = $db->insert_id;
-                $fileName = 'doc_' . $fileId . '.docx';
-                $uploadPath = __DIR__ . '/../../uploads/' . $fileName;
+                $token = bin2hex(random_bytes(16));
+
+                $stmt = $db->prepare("INSERT INTO files (user_id, name, format, access_token) VALUES (?, ?, ?, ?)");
+                $stmt->bind_param("isss", $_SESSION['user_id'], $originalName, $extension, $token);
                 
-                if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
-                    $stmtAccess = $db->prepare("INSERT INTO file_access (file_id, user_id) VALUES (?, ?)");
-                    $stmtAccess->bind_param("ii", $fileId, $_SESSION['user_id']);
-                    $stmtAccess->execute();
-                
-                    header("Location: /editor?room=doc_{$fileId}");
-                    exit;
+                if ($stmt->execute()) {
+                    $fileId = $db->insert_id;
+                    $fileName = 'doc_' . $fileId . '.docx';
+                    $uploadPath = __DIR__ . '/../../uploads/' . $fileName;
+
+                    $accessStmt = $db->prepare("INSERT INTO file_access (file_id, user_id) VALUES (?, ?)");
+                    $accessStmt->bind_param("ii", $fileId, $_SESSION['user_id']);
+                    $accessStmt->execute();
+                    
+                    if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
+                        
+                        header("Location: /editor?token={$token}");
+                        exit;
+                    } else {
+                        $error = 'Ошибка загрузки файла';
+                        $db->query("DELETE FROM files WHERE file_id = {$fileId}");
+                    }
                 } else {
-                    $error = 'Ошибка загрузки файла';
-                    $db->query("DELETE FROM files WHERE file_id = {$fileId}");
+                    $error = 'Ошибка сохранения в БД';
                 }
-            } else {
-                $error = 'Ошибка сохранения в БД';
-            }
             }
         }
 
@@ -61,7 +64,7 @@ Class FileController {
 
         $db = Database::getInstance();
         $stmt = $db->prepare(
-            "SELECT f.file_id, f.name, f.format, f.user_id AS owner_id, u.name AS owner_name
+            "SELECT f.file_id, f.name, f.format, f.access_token, f.user_id AS owner_id, u.name AS owner_name
             FROM files f
             JOIN file_access fa ON f.file_id = fa.file_id
             JOIN users u ON f.user_id = u.user_id
@@ -74,5 +77,48 @@ Class FileController {
         $files = $stmt -> get_result() -> fetch_all(\MYSQLI_ASSOC);
 
         require_once __DIR__ . '/../Views/files_list.php';
+    }
+    public function download() {
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: /login');
+            exit;
+        }
+        
+        $fileId = $_GET['id'] ?? '';
+        
+        if (empty($fileId)) {
+            http_response_code(400);
+            echo "Не указан ID файла";
+            exit;
+        }
+        
+        $db = Database::getInstance();
+
+        $stmt = $db->prepare("SELECT f.name, f.format FROM files f JOIN file_access fa ON f.file_id = fa.file_id WHERE f.file_id = ? AND fa.user_id = ?");
+        $stmt->bind_param("ii", $fileId, $_SESSION['user_id']);
+        $stmt->execute();
+        $file = $stmt->get_result()->fetch_assoc();
+        
+        if (!$file) {
+            http_response_code(404);
+            echo "Файл не найден или нет доступа";
+            exit;
+        }
+        
+        $filePath = __DIR__ . '/../../uploads/doc_' . $fileId . '.docx';
+        
+        if (!file_exists($filePath)) {
+            http_response_code(404);
+            echo "Файл не найден на диске";
+            exit;
+        }
+        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $downloadName = $file['name'] . '.' . $file['format'];
+        header('Content-Disposition: attachment; filename="' . rawurlencode($downloadName) . '"; filename*=UTF-8\'\'' . rawurlencode($downloadName));
+        header('Content-Length: ' . filesize($filePath));
+        header('Cache-Control: no-cache, must-revalidate');
+        
+        readfile($filePath);
+        exit;
     }
 }

@@ -14,7 +14,8 @@ $routes = [
     'editor' => ['controller' => 'EditorController', 'action' => 'index'],
     'editor/save'=> ['controller' => 'EditorController', 'action' => 'save'],
     'upload' => ['controller' => 'FileController', 'action' => 'upload'],
-    'files' => ['controller' => 'FileController', 'action' => 'myFiles']
+    'files' => ['controller' => 'FileController', 'action' => 'myFiles'],
+    'files/download'=> ['controller' => 'FileController',   'action' => 'download']
 ];
 
 if (array_key_exists($uri, $routes)) {

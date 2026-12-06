@@ -16,10 +16,14 @@
             <ul class="file-list">
                 <?php foreach ($files as $file): ?>
                     <li>
-                        <a href="/editor?room=doc_<?= $file['file_id'] ?>">
-                            <?= htmlspecialchars($file['name']) ?>.<?= htmlspecialchars($file['format']) ?>
+                        <a href="/editor?token=<?= htmlspecialchars($file['access_token'] ?? '') ?>">
+                            <?= htmlspecialchars($file['name'] ?? 'Без названия') ?>.<?= htmlspecialchars($file['format'] ?? 'docx') ?>
                         </a>
+                        <a href="files/download?id=<?= (int)$file['file_id'] ?>"
+                            class="btn-download"
+                            title="Скачать файл">Скачать</a>
                     </li>
+
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>

@@ -30,7 +30,8 @@
         const ws = new WebSocket('ws://localhost:8081');
         const logDiv = document.getElementById('log');
         const editor = document.getElementById('editor');
-        const roomId = '<?= htmlspecialchars($roomId) ?>';
+        const token = '<?= htmlspecialchars($token) ?>';
+        const roomId = 'doc_<?= $file['file_id'] ?? '' ?>';
         let isRemoteUpdate = false;
 
         function log(message) {
@@ -47,13 +48,11 @@
             const data = JSON.parse(event.data);
             if (data.type === 'text') {
                 const cursorPos = editor.selectionStart;
-                
                 isRemoteUpdate = true;
                 editor.value = data.content;
                 if (cursorPos <= data.content.length) {
                     editor.setSelectionRange(cursorPos, cursorPos);
                 }
-                
                 log('Получено обновление от другого пользователя');
                 setTimeout(() => { isRemoteUpdate = false; }, 50);
             }
@@ -73,7 +72,7 @@
             fetch('/editor/save', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ room: roomId, content: editor.value })
+                body: JSON.stringify({ token: token, content: editor.value })
             })
             .then(response => response.json())
             .then(data => {
@@ -99,9 +98,15 @@
 
         function copyLink() {
             navigator.clipboard.writeText(window.location.href).then(() => {
-                log('Ссылка скопирована! Отправьте её другим пользователям для совместного редактирования.');
+                log('Ссылка скопирована! Отправьте её другим пользователям.');
             }).catch(() => {
-                log('Не удалось скопировать ссылку');
+                const tempInput = document.createElement('input');
+                tempInput.value = window.location.href;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                log('Ссылка скопирована!');
             });
         }
 
