@@ -21,6 +21,10 @@ Class FileController {
             else if ($file['size'] > 5 * 1024 * 1024) {
                 $error = 'Файл слишком большой (макс 5мб)'; 
             }
+
+            else if ($file['size'] === 0) {
+                $error = 'Файл пустой';
+            }
             else {
                 $db = Database::getInstance();
                 $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
@@ -121,4 +125,59 @@ Class FileController {
         readfile($filePath);
         exit;
     }
+    
+    public function delete() {
+    if (!isset($_SESSION['user_id'])) {
+        header('Location: /login');
+        exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        header('Allow: POST');
+        echo "Метод не разрешён";
+        exit;
+    }
+
+    $fileId = $_POST['id'] ?? '';
+
+    if (empty($fileId) || !is_numeric($fileId)) {
+        http_response_code(400);
+        echo "Не указан ID файла";
+        exit;
+    }
+
+    $fileId = (int)$fileId;
+    $db = Database::getInstance();
+
+    $stmt = $db->prepare("SELECT file_id FROM files WHERE file_id = ? AND user_id = ?");
+    $stmt->bind_param("ii", $fileId, $_SESSION['user_id']);
+    $stmt->execute();
+    $file = $stmt->get_result()->fetch_assoc();
+
+    if (!$file) {
+        http_response_code(404);
+        echo "Файл не найден или нет прав на удаление";
+        exit;
+    }
+
+    $filePath = __DIR__ . '/../../uploads/doc_' . $fileId . '.docx';
+
+    if (file_exists($filePath) && !@unlink($filePath)) {
+        http_response_code(500);
+        echo "Не удалось удалить файл с диска";
+        exit;
+    }
+
+    $stmt = $db->prepare("DELETE FROM file_access WHERE file_id = ?");
+    $stmt->bind_param("i", $fileId);
+    $stmt->execute();
+
+    $stmt = $db->prepare("DELETE FROM files WHERE file_id = ?");
+    $stmt->bind_param("i", $fileId);
+    $stmt->execute();
+
+    header("Location: /files");
+    exit;
+}
 }

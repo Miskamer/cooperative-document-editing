@@ -191,6 +191,43 @@ textarea {
     margin: 20px 0;
 }
 
+.btn-download {
+    text-decoration: none;
+    padding: 4px 10px;
+    border: 1px solid #888;
+    border-radius: 6px;
+    font-size: 14px;
+    white-space: nowrap;
+    transition: background 0.2s;
+}
+
+.btn-download:hover {
+    background: #f0f0f0;
+}
+
+.delete-form {
+    display: inline;
+    margin: 0;
+}
+
+.btn-delete {
+    padding: 4px 10px;
+    border: 1px solid #c0392b;
+    border-radius: 6px;
+    background: transparent;
+    color: #c0392b;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s;
+}
+
+.btn-delete:hover {
+    background: #c0392b;
+    color: #fff;
+}
+
 @media (max-width: 768px) {
     .container {
         padding: 20px;

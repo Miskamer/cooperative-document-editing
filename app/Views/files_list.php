@@ -22,6 +22,11 @@
                         <a href="files/download?id=<?= (int)$file['file_id'] ?>"
                             class="btn-download"
                             title="Скачать файл">Скачать</a>
+                        <form method="POST" action="/files/delete" class="delete-form"
+                            onsubmit="return confirm('Удалить файл «<?= htmlspecialchars($file['name']) ?>»? Это действие необратимо.');">
+                        <input type="hidden" name="id" value="<?= (int)$file['file_id'] ?>">
+                        <button type="submit" class="btn-delete">Удалить</button>
+                        </form>
                     </li>
 
                 <?php endforeach; ?>

@@ -15,6 +15,7 @@ $routes = [
     'editor/save'=> ['controller' => 'EditorController', 'action' => 'save'],
     'upload' => ['controller' => 'FileController', 'action' => 'upload'],
     'files' => ['controller' => 'FileController', 'action' => 'myFiles'],
+    'files/delete' => ['controller' => 'FileController', 'action' => 'delete'],
     'files/download'=> ['controller' => 'FileController',   'action' => 'download']
 ];
 
